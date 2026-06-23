@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MUNICRYPTRIX – Intelligent Scientific Engine</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Google Fonts: Share Tech Mono (terminal) + Orbitron (display) -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#00e5ff">
+  <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+
+  <!-- Animated background grid -->
+  <div class="bg-grid"></div>
+  <div class="scanlines"></div>
+
+  <div class="app-wrapper">
+
+    <!-- ── HEADER ───────────────────────────── -->
+    <header class="app-header">
+      <div class="logo-mark">⬡</div>
+      <div class="logo-text">
+        <span class="logo-title">MUNICRYPTRIX</span>
+        <span class="logo-sub">Intelligent Scientific Engine</span>
+      </div>
+      <div class="status-dots">
+        <span class="dot dot-red"></span>
+        <span class="dot dot-yellow"></span>
+        <span class="dot dot-green"></span>
+      </div>
+    </header>
+
+    <div class="main-layout">
+
+      <!-- ── CALCULATOR PANEL ──────────────────── -->
+      <div class="calc-panel">
+
+        <!-- Display -->
+        <div class="display-shell">
+          <div class="display-top-bar">
+            <span class="display-label">EXPRESSION</span>
+            <span id="memory-indicator" class="mem-badge hidden">MEM</span>
+            <span id="angle-mode" class="angle-badge">DEG</span>
+          </div>
+
+          <!-- Expression / input line -->
+          <div id="expression" class="display-expression" aria-live="polite"></div>
+
+          <!-- Result line -->
+          <div class="display-result-row">
+            <span class="result-eq">=</span>
+            <span id="result" class="display-result">0</span>
+          </div>
+
+          <!-- Error message -->
+          <div id="error-msg" class="display-error hidden">SYNTAX ERROR</div>
+
+          <!-- Cursor blink -->
+          <div class="cursor-line"></div>
+        </div>
+
+        <!-- ── BUTTON GRID ─────────────────────── -->
+        <div class="button-grid">
+
+          <!-- Row 0: utility -->
+          <button class="btn btn-util" data-action="toggleAngle" title="Toggle DEG/RAD">DEG/RAD</button>
+          <button class="btn btn-util" data-action="MC"   title="Memory Clear">MC</button>
+          <button class="btn btn-util" data-action="MR"   title="Memory Recall">MR</button>
+          <button class="btn btn-util" data-action="Mplus"  title="Memory Add">M+</button>
+          <button class="btn btn-util" data-action="Mminus" title="Memory Subtract">M−</button>
+
+          <!-- Row 1: scientific functions A -->
+          <button class="btn btn-sci" data-action="sin("  title="Sine">sin</button>
+          <button class="btn btn-sci" data-action="cos("  title="Cosine">cos</button>
+          <button class="btn btn-sci" data-action="tan("  title="Tangent">tan</button>
+          <button class="btn btn-sci" data-action="log("  title="Log base 10">log</button>
+          <button class="btn btn-sci" data-action="ln("   title="Natural log">ln</button>
+
+          <!-- Row 2: scientific functions B -->
+          <button class="btn btn-sci" data-action="asin(" title="Arc Sine">sin⁻¹</button>
+          <button class="btn btn-sci" data-action="acos(" title="Arc Cosine">cos⁻¹</button>
+          <button class="btn btn-sci" data-action="atan(" title="Arc Tangent">tan⁻¹</button>
+          <button class="btn btn-sci" data-action="sqrt(" title="Square Root">√</button>
+          <button class="btn btn-sci" data-action="**"    title="Power">xʸ</button>
+
+          <!-- Row 3: scientific functions C -->
+          <button class="btn btn-sci" data-action="x2"    title="Square">x²</button>
+          <button class="btn btn-sci" data-action="fact("  title="Factorial">n!</button>
+          <button class="btn btn-sci" data-action="PI"    title="Pi constant">π</button>
+          <button class="btn btn-sci" data-action="E"     title="Euler's number">e</button>
+          <button class="btn btn-sci" data-action="abs("  title="Absolute value">|x|</button>
+
+          <!-- Row 4: brackets + clear + backspace -->
+          <button class="btn btn-bracket" data-action="("   title="Open bracket">(</button>
+          <button class="btn btn-bracket" data-action=")"   title="Close bracket">)</button>
+          <button class="btn btn-op btn-percent" data-action="%" title="Modulo">%</button>
+          <button class="btn btn-clear" data-action="AC"    title="All Clear">AC</button>
+          <button class="btn btn-backspace" data-action="DEL" title="Backspace">⌫</button>
+
+          <!-- Row 5: digits + divide -->
+          <button class="btn btn-num" data-action="7">7</button>
+          <button class="btn btn-num" data-action="8">8</button>
+          <button class="btn btn-num" data-action="9">9</button>
+          <button class="btn btn-op"  data-action="÷" title="Divide">÷</button>
+          <button class="btn btn-op"  data-action="**" title="Power (alt)">^</button>
+
+          <!-- Row 6 -->
+          <button class="btn btn-num" data-action="4">4</button>
+          <button class="btn btn-num" data-action="5">5</button>
+          <button class="btn btn-num" data-action="6">6</button>
+          <button class="btn btn-op"  data-action="×" title="Multiply">×</button>
+          <button class="btn btn-sci" data-action="1/x" title="Reciprocal">1/x</button>
+
+          <!-- Row 7 -->
+          <button class="btn btn-num" data-action="1">1</button>
+          <button class="btn btn-num" data-action="2">2</button>
+          <button class="btn btn-num" data-action="3">3</button>
+          <button class="btn btn-op"  data-action="−" title="Subtract">−</button>
+          <button class="btn btn-sci" data-action="cbrt(" title="Cube Root">∛</button>
+
+          <!-- Row 8: zero, dot, equals, plus -->
+          <button class="btn btn-num btn-zero" data-action="0">0</button>
+          <button class="btn btn-num" data-action=".">.</button>
+          <button class="btn btn-op"  data-action="+">+</button>
+          <button class="btn btn-equals" data-action="=">=</button>
+
+        </div>
+        <!-- /button-grid -->
+
+      </div>
+      <!-- /calc-panel -->
+
+      <!-- ── HISTORY PANEL ──────────────────────── -->
+      <div class="history-panel">
+        <div class="history-header">
+          <span class="history-title">▸ COMPUTATION LOG</span>
+          <button class="btn-clear-history" id="clearHistory" title="Clear history">⊘ CLEAR</button>
+        </div>
+        <div id="history-list" class="history-list">
+          <div class="history-empty">No computations yet…</div>
+        </div>
+      </div>
+
+    </div>
+    <!-- /main-layout -->
+
+    <!-- Keyboard shortcut hint bar -->
+    <div class="hint-bar">
+      <span>⌨ Keyboard ready</span>
+      <span class="hint-sep">|</span>
+      <span>ENTER = evaluate</span>
+      <span class="hint-sep">|</span>
+      <span>ESC = clear</span>
+      <span class="hint-sep">|</span>
+      <span>Backspace = delete</span>
+    </div>
+
+  </div>
+  <!-- /app-wrapper -->
+
+  <script src="script.js"></script>
+  <script>
+   if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js");
+   }
+  </script>
+</body>
+</html>
