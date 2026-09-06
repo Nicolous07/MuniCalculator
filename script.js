@@ -78,13 +78,160 @@ function playSound(category) {
   }
 }
 
+/* ── Rich math renderer ────────────────────────────────────
+ * Turns the raw internal expression string into real math
+ * notation: stacked fractions (a÷b), radicals with an overline
+ * (√, ∛), and true superscript exponents (x², xʸ) — instead of
+ * a flat line of characters.
+ * ────────────────────────────────────────────────────────── */
+function mathEscapeHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function tokenizeExpr(str) {
+  const re = /\d+\.\d+|\d+\.|\.\d+|\d+|[A-Za-z_]+|\*\*|[+\-*/%().]/g;
+  return str.match(re) || [];
+}
+
+/** Recursive-descent-ish bracket parser. Tolerant of unclosed
+ *  parentheses so it never breaks while the user is still typing. */
+function parseMathGroup(tokens, i) {
+  const items = [];
+  let closed = false;
+  while (i < tokens.length) {
+    const tok = tokens[i];
+    if (tok === ')') { i++; closed = true; break; }
+    if (tok === '(') {
+      const sub = parseMathGroup(tokens, i + 1);
+      items.push({ t: 'group', items: sub.items, closed: sub.closed });
+      i = sub.i;
+      continue;
+    }
+    if (/^[A-Za-z_]+$/.test(tok)) {
+      if (tokens[i + 1] === '(') {
+        const sub = parseMathGroup(tokens, i + 2);
+        items.push({ t: 'func', name: tok, items: sub.items, closed: sub.closed });
+        i = sub.i;
+        continue;
+      }
+      items.push({ t: 'ident', v: tok });
+      i++;
+      continue;
+    }
+    if (/^(\d+\.?\d*|\.\d+)$/.test(tok)) {
+      items.push({ t: 'num', v: tok });
+      i++;
+      continue;
+    }
+    items.push({ t: 'op', v: tok });
+    i++;
+  }
+  return { items, closed, i };
+}
+
+const MATH_OP_PRETTY = { '+': '+', '-': '−', '*': '×', '%': '%', '/': '÷', '**': '^' };
+
+function mathRenderFunc(name, innerHtml, closed) {
+  if (name === 'sqrt' || name === 'cbrt') {
+    if (!closed) return (name === 'cbrt' ? '∛(' : '√(') + innerHtml;
+    const deg = name === 'cbrt' ? '<sup class="radical-deg">3</sup>' : '';
+    return `<span class="radical">${deg}<span class="radical-sign">√</span><span class="radical-body">${innerHtml}</span></span>`;
+  }
+  if (name === 'abs') return closed ? `|${innerHtml}|` : `|${innerHtml}`;
+  if (name === 'fact') return closed ? `(${innerHtml})!` : `!(${innerHtml}`;
+  const NAME_MAP = {
+    asin: 'sin<sup class="pow-exp">−1</sup>',
+    acos: 'cos<sup class="pow-exp">−1</sup>',
+    atan: 'tan<sup class="pow-exp">−1</sup>',
+  };
+  const label = NAME_MAP[name] || mathEscapeHtml(name);
+  return closed ? `${label}(${innerHtml})` : `${label}(${innerHtml}`;
+}
+
+/** Merge a leading/unary minus into the following atom instead of
+ *  treating it as a binary operator (so "-5" doesn't hunt for a
+ *  left-hand operand). */
+function mathMergeUnary(seq) {
+  const out = [];
+  for (let i = 0; i < seq.length; i++) {
+    const cur = seq[i];
+    if (!cur.atom && cur.op === '-') {
+      const prev = out[out.length - 1];
+      const isUnary = !prev || !prev.atom;
+      if (isUnary && i + 1 < seq.length && seq[i + 1].atom) {
+        out.push({ atom: true, html: '−' + seq[i + 1].html });
+        i++;
+        continue;
+      }
+    }
+    out.push(cur);
+  }
+  return out;
+}
+
+/** Left-to-right merge of atom <op> atom into a single rendered atom
+ *  (used for ** → superscript, and / → stacked fraction). */
+function mathCombineOp(seq, opSymbol, combiner) {
+  const out = [];
+  let i = 0;
+  while (i < seq.length) {
+    const cur = seq[i];
+    if (!cur.atom && cur.op === opSymbol && out.length && out[out.length - 1].atom &&
+        i + 1 < seq.length && seq[i + 1].atom) {
+      const a = out.pop();
+      const b = seq[i + 1];
+      out.push({ atom: true, html: combiner(a.html, b.html) });
+      i += 2;
+      continue;
+    }
+    out.push(cur);
+    i++;
+  }
+  return out;
+}
+
+function mathRenderItems(items) {
+  let seq = items.map((it) => {
+    if (it.t === 'num') return { atom: true, html: mathEscapeHtml(it.v) };
+    if (it.t === 'ident') {
+      if (it.v === 'PI') return { atom: true, html: 'π' };
+      if (it.v === 'E') return { atom: true, html: 'e' };
+      return { atom: true, html: mathEscapeHtml(it.v) };
+    }
+    if (it.t === 'op') return { atom: false, op: it.v };
+    if (it.t === 'group') {
+      const inner = mathRenderItems(it.items);
+      return { atom: true, html: it.closed ? `(${inner})` : `(${inner}` };
+    }
+    if (it.t === 'func') {
+      const inner = mathRenderItems(it.items);
+      return { atom: true, html: mathRenderFunc(it.name, inner, it.closed) };
+    }
+    return { atom: true, html: '' };
+  });
+
+  seq = mathMergeUnary(seq);
+  seq = mathCombineOp(seq, '**', (a, b) => `${a}<sup class="pow-exp">${b}</sup>`);
+  seq = mathCombineOp(seq, '/', (a, b) =>
+    `<span class="frac"><span class="frac-num">${a}</span><span class="frac-den">${b}</span></span>`);
+
+  return seq.map((el) => (el.atom ? el.html : (MATH_OP_PRETTY[el.op] || el.op))).join('');
+}
+
+function renderExpressionHTML(expr) {
+  if (!expr) return '';
+  const tokens = tokenizeExpr(expr);
+  const parsed = parseMathGroup(tokens, 0);
+  return mathRenderItems(parsed.items);
+}
+
 /* ── Display update ─────────────────────────────────────── */
 /**
  * Refresh both the expression and result on the display.
  * @param {string|number} result  Value to show in the result field
  */
 function updateDisplay(result = null) {
-  dom.expression.textContent = prettifyExpression(state.expression);
+  dom.expression.innerHTML = renderExpressionHTML(state.expression);
   if (result !== null) {
     dom.result.textContent = formatNumber(result);
     // flash animation
@@ -356,9 +503,16 @@ function toggleAngle() {
 
 /* ── History ──────────────────────────────────────────────── */
 function addHistory(expr, result) {
+  const formatted = formatNumber(result);
+  // Guard against flooding the log with identical back-to-back entries
+  // (e.g. a key held down long enough to auto-repeat "=").
+  const top = state.history[0];
+  if (top && top.rawExpr === expr && top.result === formatted) return;
+
   const entry = {
-    expr:      prettifyExpression(expr),
-    result:    formatNumber(result),
+    rawExpr:   expr,                       // kept raw so it can be rendered as real math
+    expr:      prettifyExpression(expr),   // plain-text fallback (aria-label etc.)
+    result:    formatted,
     timestamp: new Date().toLocaleTimeString(),
   };
   state.history.unshift(entry); // newest first
@@ -374,7 +528,7 @@ function renderHistory() {
   dom.historyList.innerHTML = state.history.map((h, i) => `
     <div class="history-entry" data-index="${i}" role="button" tabindex="0"
          title="Click to reuse expression" aria-label="${h.expr} = ${h.result}">
-      <div class="history-expr">${escapeHtml(h.expr)}</div>
+      <div class="history-expr">${renderExpressionHTML(h.rawExpr)}</div>
       <div class="history-res">= ${escapeHtml(h.result)}</div>
       <div class="history-ts">${h.timestamp}</div>
     </div>
@@ -520,6 +674,8 @@ const KEY_MAP = {
 document.addEventListener('keydown', (e) => {
   // Ignore if typing in an input element
   if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  // Ignore OS key auto-repeat for Enter/= so holding it doesn't flood the history log
+  if (e.repeat && (e.key === 'Enter' || e.key === '=')) return;
 
   // Number keys
   if (/^[0-9]$/.test(e.key)) {
@@ -557,4 +713,54 @@ document.querySelector('.button-grid').addEventListener('mousedown', (e) => {
   updateDisplay(0);
   dom.angleMode.textContent = state.angleMode;
   console.log('%c MUNICRYPTRIX booted ✓', 'color:#00d4ff; font-family:monospace; font-size:14px;');
+})();
+
+/* ══════════════════════════════════════════════════════════
+ *  Ambient background numerals + touch-pop effect
+ *  (purely decorative — does not affect calculator logic)
+ * ══════════════════════════════════════════════════════════ */
+(function bgNumerals() {
+  const layer = document.getElementById('bgNumbers');
+  if (!layer) return;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Slow-drifting faint digits rising through the background */
+  function spawnFloat() {
+    const span = document.createElement('span');
+    span.className = 'float-num' + (Math.random() < 0.25 ? ' gold' : '');
+    span.textContent = Math.floor(Math.random() * 10);
+    const size = 18 + Math.random() * 46;
+    span.style.left = Math.random() * 100 + 'vw';
+    span.style.fontSize = size + 'px';
+    span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+    const duration = 14 + Math.random() * 16;
+    span.style.animationDuration = duration + 's';
+    layer.appendChild(span);
+    setTimeout(() => span.remove(), duration * 1000);
+  }
+
+  if (!reduceMotion) {
+    // Seed an initial batch, staggered
+    for (let i = 0; i < 18; i++) {
+      setTimeout(spawnFloat, i * 900);
+    }
+    setInterval(spawnFloat, 1600);
+  }
+
+  /* Tap/click on the empty background: a numeral "pops" toward the viewer */
+  function spawnPop(x, y) {
+    const span = document.createElement('span');
+    span.className = 'pop-num';
+    span.textContent = Math.floor(Math.random() * 10);
+    span.style.left = x + 'px';
+    span.style.top = y + 'px';
+    span.style.fontSize = (28 + Math.random() * 22) + 'px';
+    document.body.appendChild(span);
+    span.addEventListener('animationend', () => span.remove());
+  }
+
+  layer.addEventListener('pointerdown', (e) => {
+    spawnPop(e.clientX, e.clientY);
+  });
 })();
