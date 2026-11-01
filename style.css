@@ -705,3 +705,61 @@ body {
   .logo-title { font-size: 1.05rem; }
   .logo-sub { font-size: 0.58rem; }
 }
+
+
+/* ── Restored interface motion (keeps the current royal-blue theme) ── */
+@keyframes logoPulse {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 8px rgba(65,105,232,.42)); }
+  50% { transform: translateY(-2px) scale(1.045); filter: drop-shadow(0 0 17px rgba(217,184,119,.52)); }
+}
+@keyframes titleGlow {
+  0%, 100% { text-shadow: 0 0 0 rgba(133,161,242,0); }
+  50% { text-shadow: 0 0 12px rgba(133,161,242,.42), 0 0 22px rgba(217,184,119,.16); }
+}
+@keyframes statusRedPulse {
+  0%, 100% { opacity: .72; box-shadow: 0 0 4px var(--ruby); }
+  50% { opacity: 1; box-shadow: 0 0 12px var(--ruby), 0 0 20px rgba(255,93,115,.3); }
+}
+@keyframes statusGreenPulse {
+  0%, 100% { opacity: .72; box-shadow: 0 0 4px var(--emerald); }
+  50% { opacity: 1; box-shadow: 0 0 12px var(--emerald), 0 0 20px rgba(63,224,175,.25); }
+}
+@keyframes memoryPulse {
+  0%, 100% { box-shadow: 0 0 5px rgba(183,155,245,.12); }
+  50% { box-shadow: 0 0 14px rgba(183,155,245,.4); }
+}
+@keyframes expressionUpdate {
+  from { opacity: .55; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes panelReveal {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scanlineBreath {
+  0%, 100% { opacity: .72; }
+  50% { opacity: .9; }
+}
+
+/* Re-enable the richer motion that was present in the earlier calculator design. */
+.logo-mark { animation: logoPulse 3s ease-in-out infinite; }
+.logo-title { animation: titleGlow 4s ease-in-out infinite; }
+.dot-red { animation: statusRedPulse 2.4s ease-in-out infinite; }
+.dot-green { animation: statusGreenPulse 3s ease-in-out infinite; }
+.mem-badge { animation: memoryPulse 2s ease-in-out infinite; }
+.scanlines { animation: scanlineBreath 7s ease-in-out infinite; }
+.display-expression.expression-update { animation: expressionUpdate .28s ease-out; }
+.app-header { animation: panelReveal .55s ease-out both; }
+.calc-panel { animation: panelReveal .65s .06s ease-out both; }
+.history-panel { animation: panelReveal .65s .14s ease-out both; }
+
+/* Honour the device accessibility preference for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .logo-mark, .logo-title, .dot-red, .dot-yellow, .dot-green,
+  .mem-badge, .scanlines, .display-expression.expression-update,
+  .app-header, .calc-panel, .history-panel, .history-entry,
+  .display-error, .cursor-line, .result-flash {
+    animation: none !important;
+  }
+  .btn, .angle-badge, .display-expression { transition: none !important; }
+}
