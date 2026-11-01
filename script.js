@@ -232,6 +232,10 @@ function renderExpressionHTML(expr) {
  */
 function updateDisplay(result = null) {
   dom.expression.innerHTML = renderExpressionHTML(state.expression);
+  // Replay the expression entrance animation on every input/update.
+  dom.expression.classList.remove('expression-update');
+  void dom.expression.offsetWidth;
+  dom.expression.classList.add('expression-update');
   if (result !== null) {
     dom.result.textContent = formatNumber(result);
     // flash animation
