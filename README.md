@@ -15,7 +15,7 @@
 
 ## Muonekano
 
-MUNICRYPTRIX ni kalkulator ya kisayansi kwa wavuti, iliyoundwa kwa palette ya royal-blue luxury. Ina paneli ya hesabu, historia ya mahesabu, memory functions, mode za DEG/RAD, na athari za sauti ambazo hutoa uzoefu wa kisasa na unaovutia.
+MUNICRYPTRIX ni calculator ya kisayansi kwa wavuti, iliyoundwa kwa palette ya royal-blue luxury. Ina paneli ya hesabu, historia ya mahesabu, memory functions, mode za DEG/RAD, na athari za sauti ambazo hutoa uzoefu wa kisasa na unaovutia.
 
 ## Vipengele vikuu
 
